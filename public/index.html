@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Planck Ledger Engine — Double-Entry & Payment Orchestration</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <div class="brand">
+        <div class="brand-logo">P</div>
+        <div class="brand-text">
+          <h1>Planck Ledger Engine</h1>
+          <p>Production-Grade Double-Entry Bookkeeping & Gateway Orchestration</p>
+        </div>
+      </div>
+      <div class="status-badge" id="serviceStatus">
+        <span class="status-dot"></span>
+        <span id="statusText">System Live</span>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <div class="tab-navigation">
+      <button class="tab-btn active" onclick="switchTab('checkout', this)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
+        <span>Intent & Webhook Simulator</span>
+      </button>
+      <button class="tab-btn" onclick="switchTab('transfers', this)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+        <span>Transfers & Ledger Posting</span>
+      </button>
+      <button class="tab-btn" onclick="switchTab('accounts', this)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <span>Account Inspector</span>
+      </button>
+      <button class="tab-btn" onclick="switchTab('refunds', this)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+        <span>Refunds & Reversals</span>
+      </button>
+      <button class="tab-btn" onclick="switchTab('reconciliation', this)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"></line><line x1="18" y1="20" x2="18" y2="4"></line><line x1="6" y1="20" x2="6" y2="16"></line></svg>
+        <span>Reconciliation Hub</span>
+      </button>
+    </div>
+
+    <!-- Tab 1: Checkout & Webhook Simulator -->
+    <div id="tab-checkout" class="tab-content active">
+      <div class="grid-2">
+        <div class="panel">
+          <h2 class="panel-title">1. Create Payment Intent</h2>
+          <form id="intentForm">
+            <div class="form-group">
+              <label for="gatewaySelect">Primary Payment Gateway</label>
+              <select id="gatewaySelect">
+                <option value="paystack">Paystack</option>
+                <option value="flutterwave">Flutterwave</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="amountNaira">Amount (NGN ₦)</label>
+              <input type="number" id="amountNaira" value="500" min="1" step="1" required>
+              <small style="color: var(--text-muted); display: block; margin-top: 4px;">
+                Will be converted to integer kobo: <strong id="koboPreview" style="color: var(--accent-cyan);">50,000 kobo</strong>
+              </small>
+            </div>
+
+            <div class="form-group">
+              <label for="customerId">Customer ID</label>
+              <input type="text" id="customerId" value="cust_demo_001" required>
+            </div>
+
+            <div class="form-group">
+              <label for="customerEmail">Customer Email</label>
+              <input type="email" id="customerEmail" value="demo.user@example.com" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Initialize Payment Intent</button>
+          </form>
+
+          <div id="intentResult" style="margin-top: 20px; display: none;">
+            <div class="code-block" id="intentJson"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 class="panel-title">2. Simulate Gateway Webhook</h2>
+          <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+            Simulate an incoming signed webhook payload from Paystack / Flutterwave. This triggers the BullMQ worker to post double-entry ledger entries!
+          </p>
+
+          <div class="form-group">
+            <label for="simGatewayRef">Gateway Transaction Reference</label>
+            <input type="text" id="simGatewayRef" placeholder="Click 'Initialize Payment Intent' first or paste reference">
+          </div>
+
+          <div class="form-group">
+            <label for="simAmountNaira">Settlement Amount (NGN ₦)</label>
+            <input type="number" id="simAmountNaira" value="500">
+          </div>
+
+          <button id="btnSimulateWebhook" class="btn btn-secondary" style="border-color: var(--accent-emerald); color: var(--accent-emerald);">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+            <span>Trigger Simulated Webhook Success</span>
+          </button>
+
+          <div id="webhookResult" style="margin-top: 20px; display: none;">
+            <div class="code-block" id="webhookJson"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Wallet Transfers -->
+    <div id="tab-transfers" class="tab-content">
+      <div class="grid-2">
+        <div class="panel">
+          <h2 class="panel-title">Wallet to Wallet Transfer</h2>
+          <form id="transferForm">
+            <div class="form-group">
+              <label for="fromAccountId">From Account ID</label>
+              <input type="text" id="fromAccountId" placeholder="e.g. 3810c4a6-9d45-44b1-8d5c-ef3b3e495a77" required>
+            </div>
+
+            <div class="form-group">
+              <label for="toAccountId">To Account ID</label>
+              <input type="text" id="toAccountId" placeholder="e.g. 76a49c2b-725c-4f8b-8f8d-26461eae797f" required>
+            </div>
+
+            <div class="form-group">
+              <label for="transferAmountNaira">Transfer Amount (NGN ₦)</label>
+              <input type="number" id="transferAmountNaira" value="100" min="1" required>
+            </div>
+
+            <div class="form-group">
+              <label for="transferDesc">Description</label>
+              <input type="text" id="transferDesc" value="P2P Wallet Transfer">
+            </div>
+
+            <button type="submit" class="btn btn-primary">Post Balanced Double-Entry</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h2 class="panel-title">Ledger Transaction Result</h2>
+          <div id="transferResult">
+            <p style="color: var(--text-muted); font-size: 14px;">Fill out the transfer form to execute an atomic balanced transaction with row locking.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Account Inspector -->
+    <div id="tab-accounts" class="tab-content">
+      <div class="panel">
+        <h2 class="panel-title">Lookup Account Balance & Entries</h2>
+        <div style="display: flex; gap: 12px; margin-bottom: 20px;">
+          <input type="text" id="inspectAccountId" placeholder="Enter Account UUID e.g. 3810c4a6-9d45-44b1-8d5c-ef3b3e495a77">
+          <button class="btn btn-primary" style="width: auto;" onclick="inspectAccount()">Inspect Account</button>
+        </div>
+
+        <div id="accountSummary" style="display: none; margin-bottom: 24px;">
+          <div class="stat-card" style="max-width: 350px;">
+            <div class="stat-title">Current Account Balance</div>
+            <div class="stat-value" id="inspectBalance">₦ 0.00</div>
+            <div class="stat-sub" id="inspectKobo">0 kobo</div>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Entry ID</th>
+                <th>Transaction ID</th>
+                <th>Direction</th>
+                <th>Amount</th>
+                <th>Created At</th>
+              </tr>
+            </thead>
+            <tbody id="entriesTableBody">
+              <tr>
+                <td colspan="5" style="text-align: center; color: var(--text-muted);">Enter an Account ID above to view entry history.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 4: Refunds -->
+    <div id="tab-refunds" class="tab-content">
+      <div class="grid-2">
+        <div class="panel">
+          <h2 class="panel-title">Process Refund (Reversing Entries)</h2>
+          <form id="refundForm">
+            <div class="form-group">
+              <label for="refundTxId">Original Transaction UUID</label>
+              <input type="text" id="refundTxId" required>
+            </div>
+
+            <div class="form-group">
+              <label for="refundGatewayRef">Gateway Reference</label>
+              <input type="text" id="refundGatewayRef" required>
+            </div>
+
+            <div class="form-group">
+              <label for="refundGateway">Gateway</label>
+              <select id="refundGateway">
+                <option value="paystack">Paystack</option>
+                <option value="flutterwave">Flutterwave</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="refundAmountNaira">Refund Amount (NGN ₦)</label>
+              <input type="number" id="refundAmountNaira" value="500" required>
+            </div>
+
+            <div class="form-group">
+              <label for="refundReason">Reason</label>
+              <input type="text" id="refundReason" value="Customer request">
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="background: linear-gradient(135deg, #fb7185, #f43f5e);">
+              Issue Reversing Refund Entry
+            </button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h2 class="panel-title">Reversal Result</h2>
+          <div id="refundResult">
+            <p style="color: var(--text-muted); font-size: 14px;">Reversals create new opposing entries while keeping original transaction records intact.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 5: Reconciliation -->
+    <div id="tab-reconciliation" class="tab-content">
+      <div class="panel">
+        <h2 class="panel-title">Daily Settlement Reconciliation</h2>
+        <div style="display: flex; gap: 14px; margin-bottom: 20px; flex-wrap: wrap;">
+          <div>
+            <label>Date</label>
+            <input type="date" id="reconDate">
+          </div>
+          <div>
+            <label>Gateway</label>
+            <select id="reconGateway">
+              <option value="paystack">Paystack</option>
+              <option value="flutterwave">Flutterwave</option>
+            </select>
+          </div>
+          <div style="display: flex; align-items: flex-end;">
+            <button class="btn btn-primary" onclick="runReconciliationUI()">Run Settlement Audit</button>
+          </div>
+        </div>
+
+        <div id="reconResultContainer" style="display: none; margin-top: 20px;">
+          <div class="code-block" id="reconJson"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

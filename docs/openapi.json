@@ -1,0 +1,192 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Payment Orchestration & Double-Entry Ledger Service API",
+    "description": "Production-grade payment orchestration and double-entry ledger service for Nigerian businesses.",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Local Development Server"
+    }
+  ],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "summary": "Liveness and Readiness Health Check",
+        "responses": {
+          "200": {
+            "description": "Service is healthy"
+          },
+          "503": {
+            "description": "Service is unhealthy"
+          }
+        }
+      }
+    },
+    "/v1/payment-intents": {
+      "post": {
+        "summary": "Create Payment Intent",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["amountKobo", "customerId", "email"],
+                "properties": {
+                  "gateway": { "type": "string", "enum": ["paystack", "flutterwave"] },
+                  "amountKobo": { "type": "integer", "example": 50000 },
+                  "customerId": { "type": "string", "example": "cust_123" },
+                  "email": { "type": "string", "example": "user@example.com" },
+                  "callbackUrl": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Payment Intent Created" }
+        }
+      }
+    },
+    "/v1/payment-intents/{id}": {
+      "get": {
+        "summary": "Get Payment Intent Details",
+        "parameters": [
+          { "in": "path", "name": "id", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Payment Intent Details" },
+          "404": { "description": "Not Found" }
+        }
+      }
+    },
+    "/v1/accounts/{id}/balance": {
+      "get": {
+        "summary": "Get Account Balance",
+        "parameters": [
+          { "in": "path", "name": "id", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Account Balance in Kobo" }
+        }
+      }
+    },
+    "/v1/accounts/{id}/entries": {
+      "get": {
+        "summary": "Get Account Entry History",
+        "parameters": [
+          { "in": "path", "name": "id", "required": true, "schema": { "type": "string" } },
+          { "in": "query", "name": "limit", "schema": { "type": "integer", "default": 20 } },
+          { "in": "query", "name": "offset", "schema": { "type": "integer", "default": 0 } }
+        ],
+        "responses": {
+          "200": { "description": "Paginated Ledger Entries" }
+        }
+      }
+    },
+    "/v1/transfers": {
+      "post": {
+        "summary": "Wallet to Wallet Transfer",
+        "parameters": [
+          { "in": "header", "name": "Idempotency-Key", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["fromAccountId", "toAccountId", "amountKobo"],
+                "properties": {
+                  "fromAccountId": { "type": "string" },
+                  "toAccountId": { "type": "string" },
+                  "amountKobo": { "type": "integer" },
+                  "description": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Transfer Posted" }
+        }
+      }
+    },
+    "/v1/refunds": {
+      "post": {
+        "summary": "Process Refund with Reversing Entries",
+        "parameters": [
+          { "in": "header", "name": "Idempotency-Key", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["originalTransactionId", "gatewayReference", "amountKobo"],
+                "properties": {
+                  "originalTransactionId": { "type": "string" },
+                  "gatewayReference": { "type": "string" },
+                  "gateway": { "type": "string", "enum": ["paystack", "flutterwave"] },
+                  "amountKobo": { "type": "integer" },
+                  "reason": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Refund Processed" }
+        }
+      }
+    },
+    "/v1/webhooks/paystack": {
+      "post": {
+        "summary": "Paystack Webhook Listener",
+        "parameters": [
+          { "in": "header", "name": "x-paystack-signature", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Accepted or Duplicate Ignored" }
+        }
+      }
+    },
+    "/v1/webhooks/flutterwave": {
+      "post": {
+        "summary": "Flutterwave Webhook Listener",
+        "parameters": [
+          { "in": "header", "name": "verif-hash", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Accepted or Duplicate Ignored" }
+        }
+      }
+    },
+    "/v1/reconciliation/{date}": {
+      "get": {
+        "summary": "Get Reconciliation Report for Date",
+        "parameters": [
+          { "in": "path", "name": "date", "required": true, "schema": { "type": "string", "example": "2026-08-10" } },
+          { "in": "query", "name": "gateway", "schema": { "type": "string", "default": "paystack" } }
+        ],
+        "responses": {
+          "200": { "description": "Reconciliation Report" }
+        }
+      }
+    }
+  }
+}
